@@ -48,6 +48,9 @@ public class RealPassportAccessService implements PassportAccessService {
         ProductPassport passport = passportRepository.findByPassportCode(request.passportCode())
                 .orElseGet(() -> ProductPassport.builder()
                         .passportCode(request.passportCode())
+                        .styleCode(lot.getStyleCode())
+                        .shipmentCode("SHIP-" + lot.getLotCode())
+                        .brandCode(lot.getBrandCode())
                         .finalLot(lot)
                         .currentVersion(0)
                         .build());
