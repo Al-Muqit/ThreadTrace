@@ -9,6 +9,7 @@ import com.threadtrace.threadtrace.exception.DomainValidationException;
 import com.threadtrace.threadtrace.exception.ResourceNotFoundException;
 import com.threadtrace.threadtrace.pattern.state.LotStateMachine;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -108,6 +109,7 @@ public class SupplyChainService {
     }
 
     @Transactional
+    @CacheEvict(value = "traceGraph", allEntries = true)
     public LotEventResponse recordEvent(String lotCode, RecordEventRequest req) {
         String step = req.eventType().toUpperCase();
         if (!"CORRECTION".equals(step) && !properties.getProcessSteps().contains(step)) {
@@ -150,6 +152,7 @@ public class SupplyChainService {
      * Handles lot splits (1 -> N), merges (N -> 1), and multi-lot transformations (FR2, FR4).
      */
     @Transactional
+    @CacheEvict(value = "traceGraph", allEntries = true)
     public List<LotResponse> transformLots(TransformLotRequest req) {
         String step = req.processStep().toUpperCase();
         Facility facility = resolveFacility(req.facilityCode());
