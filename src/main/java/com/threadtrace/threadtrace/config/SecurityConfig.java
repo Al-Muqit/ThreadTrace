@@ -26,8 +26,8 @@ public class SecurityConfig {
         http
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
-                // Public Digital Product Passport & Health endpoints (FR7, FR8, C4)
-                .requestMatchers("/passport/**", "/api/v1/public/**", "/actuator/health/**").permitAll()
+                // Public Web UI, Digital Product Passport & Health endpoints (FR7, FR8, C4)
+                .requestMatchers("/", "/index.html", "/favicon.ico", "/passport/**", "/api/v1/public/**", "/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/lots/*/verify").permitAll()
                 // Authenticated endpoints
                 .anyRequest().authenticated()

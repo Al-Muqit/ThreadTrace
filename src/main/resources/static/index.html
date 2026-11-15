@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThreadTrace — Textile Supply Chain & Digital Product Passport</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #10b981;
+            --accent-dark: #059669;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --blue: #3b82f6;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 20px;
+        }
+        .container { max-width: 1220px; margin: 0 auto; }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 16px;
+            padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+        }
+        .brand-title h1 { font-size: 1.6rem; color: var(--accent); letter-spacing: -0.5px; }
+        .brand-title p { color: var(--muted); font-size: 0.9rem; }
+        .role-bar {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--card); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
+        }
+        select, input, button {
+            background: #0f172a; color: var(--text); border: 1px solid var(--border);
+            padding: 8px 12px; border-radius: 6px; font-size: 0.9rem;
+        }
+        button {
+            background: var(--accent); color: #052e16; font-weight: 600;
+            border: none; cursor: pointer; transition: 0.15s;
+        }
+        button:hover { background: var(--accent-dark); color: #fff; }
+        button.secondary { background: var(--blue); color: #fff; }
+        button.warn { background: var(--warn); color: #1e1b18; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 20px; }
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 20px;
+        }
+        .card h2 {
+            font-size: 1.15rem; margin-bottom: 14px; display: flex;
+            align-items: center; justify-content: space-between; color: #e2e8f0;
+        }
+        .badge {
+            font-size: 0.72rem; padding: 3px 8px; border-radius: 999px;
+            background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid var(--accent);
+        }
+        .badge.redacted { background: rgba(245, 158, 11, 0.15); color: var(--warn); border-color: var(--warn); }
+        .badge.error { background: rgba(239, 68, 68, 0.15); color: var(--danger); border-color: var(--danger); }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+        .passport-layout { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+        .qr-box {
+            background: #fff; padding: 10px; border-radius: 10px; text-align: center; min-width: 175px;
+        }
+        .qr-box img { width: 155px; height: 155px; display: block; margin: 0 auto; }
+        .qr-box span { color: #0f172a; font-size: 0.75rem; font-weight: 700; display: block; margin-top: 4px; }
+        .kv-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+        .kv-table td { padding: 6px 8px; border-bottom: 1px solid #293548; vertical-align: top; }
+        .kv-table td:first-child { color: var(--muted); width: 38%; font-weight: 500; }
+        .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+        .metric-box {
+            background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid var(--border); text-align: center;
+        }
+        .metric-box .val { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+        .metric-box .lbl { font-size: 0.78rem; color: var(--muted); }
+        pre {
+            background: #0b1120; border: 1px solid var(--border); border-radius: 8px;
+            padding: 12px; font-size: 0.8rem; max-height: 260px; overflow: auto; color: #cbd5e1;
+        }
+        .tree-node {
+            border-left: 2px solid var(--accent); padding-left: 12px; margin: 8px 0 8px 8px;
+        }
+        @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="brand-title">
+            <h1>ThreadTrace</h1>
+            <p>Batch-Level Textile Supply Chain Traceability &amp; Digital Product Passport (EU ESPR)</p>
+        </div>
+        <div class="role-bar">
+            <label for="roleSelect" style="font-size:0.85rem;color:var(--muted);">Active Viewer Role (Proxy):</label>
+            <select id="roleSelect" onchange="refreshAll()">
+                <option value="">Public Consumer (Unauthenticated)</option>
+                <option value="brand_zara:zara123">Brand Owner: Zara (brand_zara)</option>
+                <option value="brand_hm:hm123">Competitor Brand: H&amp;M (brand_hm)</option>
+                <option value="factory_op:op123">Factory Operator (factory_op)</option>
+                <option value="auditor:audit123">Compliance Auditor (auditor)</option>
+            </select>
+        </div>
+    </header>
+
+    <div class="grid">
+        <!-- 1. Digital Product Passport & Proxy Selective Disclosure -->
+        <div class="card">
+            <h2>
+                <span>1. Digital Product Passport (DPP)</span>
+                <span class="badge" id="accessTierBadge">LOADING</span>
+            </h2>
+            <div class="row">
+                <input type="text" id="passportCodeInput" value="DPP-2026-001" placeholder="Passport Code">
+                <button onclick="loadPassport()">View Passport</button>
+            </div>
+            <div id="passportContent">Loading passport...</div>
+        </div>
+
+        <!-- 2. Traceability Graph & Strategy Environmental Footprint -->
+        <div class="card">
+            <h2>
+                <span>2. Multi-Tier Trace &amp; Carbon Footprint</span>
+                <span class="badge">COMPOSITE + VISITOR + STRATEGY</span>
+            </h2>
+            <div class="row">
+                <input type="text" id="traceLotInput" value="LOT-GAR-400" placeholder="Lot Code" style="width:145px;">
+                <select id="traceDirSelect">
+                    <option value="backward">Backward Trace (Origin)</option>
+                    <option value="forward">Forward Trace (Recall)</option>
+                </select>
+                <select id="strategySelect">
+                    <option value="ECO_CERTIFIED">Strategy: ECO_CERTIFIED</option>
+                    <option value="STANDARD">Strategy: STANDARD</option>
+                </select>
+                <button onclick="loadTrace()">Run Trace</button>
+            </div>
+            <div id="impactMetrics" class="metrics"></div>
+            <div id="traceTreeContainer"></div>
+        </div>
+
+        <!-- 3. SHA-256 Hash-Chain & Certificate Expiry Observer -->
+        <div class="card">
+            <h2>
+                <span>3. Tamper-Evident Ledger &amp; Compliance</span>
+                <span class="badge">SHA-256 + OBSERVER</span>
+            </h2>
+            <div class="row">
+                <input type="text" id="verifyLotInput" value="LOT-GAR-400" placeholder="Lot Code" style="width:150px;">
+                <button class="secondary" onclick="verifyHashChain()">Verify Hash-Chain</button>
+                <button class="warn" onclick="scanCertificates()">Scan Certificate Expiries</button>
+            </div>
+            <pre id="auditOutput">Click "Verify Hash-Chain" or "Scan Certificate Expiries" to inspect live ledger integrity...</pre>
+        </div>
+
+        <!-- 4. Bulk ERP File Upload (CSV / Excel .xlsx Adapter) -->
+        <div class="card">
+            <h2>
+                <span>4. Bulk ERP File Ingestion (CSV / .xlsx)</span>
+                <span class="badge">ADAPTER + BATCH</span>
+            </h2>
+            <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">
+                Upload legacy supplier CSV or Excel (.xlsx) files. Switch role to <b>Factory Operator</b> before uploading.
+            </p>
+            <div class="row">
+                <input type="file" id="erpFileInput" accept=".csv,.xlsx">
+                <button onclick="uploadErpFile()">Upload &amp; Ingest</button>
+                <button class="secondary" onclick="downloadSampleCsv()">Download Sample CSV</button>
+            </div>
+            <pre id="ingestOutput">Ready for CSV or Excel (.xlsx) batch ingestion...</pre>
+        </div>
+    </div>
+</div>
+
+<script>
+    function authHeaders() {
+        const creds = document.getElementById('roleSelect').value;
+        return creds ? { 'Authorization': 'Basic ' + btoa(creds) } : {};
+    }
+
+    async function loadPassport() {
+        const code = document.getElementById('passportCodeInput').value.trim();
+        const container = document.getElementById('passportContent');
+        const badge = document.getElementById('accessTierBadge');
+        try {
+            const res = await fetch(`/passport/${encodeURIComponent(code)}`, { headers: authHeaders() });
+            const data = await res.json();
+            if (!res.ok) {
+                badge.className = 'badge error';
+                badge.textContent = 'ACCESS DENIED';
+                container.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                return;
+            }
+            badge.className = data.accessTier.includes('REDACTED') ? 'badge redacted' : 'badge';
+            badge.textContent = `${data.accessTier} (v${data.versionNumber})`;
+
+            container.innerHTML = `
+                <div class="passport-layout">
+                    <div class="qr-box">
+                        <img src="/passport/${encodeURIComponent(code)}/qr" alt="DPP QR Code">
+                        <span>Scan for DPP</span>
+                    </div>
+                    <div style="flex:1;min-width:260px;">
+                        <table class="kv-table">
+                            <tr><td>Style / Brand</td><td><b>${data.styleCode}</b> (${data.brandCode})</td></tr>
+                            <tr><td>Fibre Composition</td><td>${data.fibreComposition}</td></tr>
+                            <tr><td>Origin Partners</td><td>${data.originStepsJson}</td></tr>
+                            <tr><td>Valid Certificates</td><td>${data.validCertificationsJson}</td></tr>
+                            <tr><td>Confidential Pricing</td><td><b>${data.confidentialPricingUsd}</b></td></tr>
+                            <tr><td>Factory Exact Address</td><td><b>${data.confidentialFacilityDetails}</b></td></tr>
+                            <tr><td>Care &amp; Repair</td><td>${data.careAndRepairGuidance}</td></tr>
+                            <tr><td>Hash-Chain Verified</td><td>${data.chainVerified ? 'VERIFIED (SHA-256)' : 'TAMPER ALERT'}</td></tr>
+                        </table>
+                    </div>
+                </div>
+            `;
+        } catch (err) {
+            container.innerHTML = `<pre>Error: ${err.message}</pre>`;
+        }
+    }
+
+    async function loadTrace() {
+        const lot = document.getElementById('traceLotInput').value.trim();
+        const dir = document.getElementById('traceDirSelect').value;
+        const strategy = document.getElementById('strategySelect').value;
+        const metricsDiv = document.getElementById('impactMetrics');
+        const treeDiv = document.getElementById('traceTreeContainer');
+
+        const res = await fetch(`/api/v1/trace/${dir}/${encodeURIComponent(lot)}?strategy=${strategy}`, {
+            headers: authHeaders()
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            metricsDiv.innerHTML = '';
+            treeDiv.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            return;
+        }
+        const env = data.environmentalFootprint;
+        metricsDiv.innerHTML = `
+            <div class="metric-box"><div class="val">${env.totalWaterLiters} L</div><div class="lbl">Water Footprint</div></div>
+            <div class="metric-box"><div class="val">${env.totalEnergyKwh} kWh</div><div class="lbl">Energy Used</div></div>
+            <div class="metric-box"><div class="val">${env.totalCo2eKg} kg</div><div class="lbl">CO2e Emissions</div></div>
+        `;
+        treeDiv.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);margin-bottom:6px;">
+            Query time: <b>${data.queryExecutionMs} ms</b> | Lots visited: <b>${data.auditSummary.totalLotsVisited}</b> | Orphan lots: <b>${data.auditSummary.orphanLots.length}</b>
+        </div>` + renderTreeNode(data.traceTree);
+    }
+
+    function renderTreeNode(node) {
+        if (!node) return '';
+        const steps = (node.processes || []).map(p =>
+            `<div style="font-size:0.82rem;color:#cbd5e1;">&bull; <b>${p.processStep}</b> @ ${p.facilityName || 'N/A'} (${p.allocatedQuantity} units | ${p.environmentalImpact.co2eKg} kg CO2e)</div>`
+        ).join('');
+        const children = (node.linkedLots || []).map(renderTreeNode).join('');
+        return `
+            <div class="tree-node">
+                <div style="font-size:0.9rem;"><b>${node.lotCode}</b> — <span style="color:var(--muted);">${node.materialDescription}</span></div>
+                ${steps}
+                ${children}
+            </div>
+        `;
+    }
+
+    async function verifyHashChain() {
+        const lot = document.getElementById('verifyLotInput').value.trim();
+        const res = await fetch(`/api/v1/lots/${encodeURIComponent(lot)}/verify`, { headers: authHeaders() });
+        const data = await res.json();
+        document.getElementById('auditOutput').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function scanCertificates() {
+        const res = await fetch('/api/v1/evidences/scan-expiries', {
+            method: 'POST',
+            headers: authHeaders()
+        });
+        const data = await res.json();
+        document.getElementById('auditOutput').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function uploadErpFile() {
+        const fileInput = document.getElementById('erpFileInput');
+        if (!fileInput.files.length) {
+            alert('Please select a .csv or .xlsx file first.');
+            return;
+        }
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        const res = await fetch('/api/v1/ingest/upload', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: formData
+        });
+        const data = await res.json();
+        document.getElementById('ingestOutput').textContent = JSON.stringify(data, null, 2);
+    }
+
+    function downloadSampleCsv() {
+        const csv = [
+            'RECORD_TYPE,CODE,SECONDARY_CODE,NAME_OR_DESC,BRAND_CODE,TYPE_OR_STEP,LOCATION_OR_COUNTRY,INPUT_QTY,OUTPUT_QTY,UNIT,ORGANIC_PCT,RECYCLED_PCT,FACILITY_CODE,UNIT_PRICE_USD',
+            'LOT,LOT-CSV-501,STY-2026-POLO,100% Recycled Polyester Pique Fabric,ZARA,,,400,400,KG,0,100,FAC-DYE-01,6.20',
+            'EVENT,LOT-CSV-501,,Finishing & Anti-Pilling Treatment,,FINISH,,400,392,KG,,,FAC-DYE-01,',
+            'LINEAGE,LOT-CSV-501,LOT-MISSING-999,,,KNITTING,,400,,,,,,'
+        ].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'threadtrace_sample_erp.csv';
+        a.click();
+    }
+
+    function refreshAll() {
+        loadPassport();
+        loadTrace();
+    }
+
+    window.onload = refreshAll;
+</script>
+</body>
+</html>
